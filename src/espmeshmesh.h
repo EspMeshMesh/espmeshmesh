@@ -153,8 +153,6 @@ private:
   ApiSocket mApiSocket;
 #endif
 private:
-  // Work around to send a dummy packet to the network to enable esp8266 wifi radio
-  bool mWorkAround{false};
   uint8_t mTeardownPhase = 0;
   // Deadline to delay the teardown
   uint32_t mTeardownDeadline = 0;

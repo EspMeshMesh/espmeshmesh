@@ -158,14 +158,6 @@ void EspMeshMesh::loop() {
 #ifdef API_SOCKET_ENABLED
   mApiSocket.loop();
 #endif
-#ifdef ESP8266
-  if (!mWorkAround && elapsedMillis(now, mElapsed1) > 2000) {
-    mWorkAround = true;
-    uint8_t data[6] = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05};
-    unicast->send(data, 0x6, 0x111111, UNICAST_DEFAULT_PORT, nullptr);
-    LIB_LOGI(TAG, "Sent dummy workaround packet");
-  }
-#endif
 
   if (elapsedMillis(now, mElapsed1) > 60000) {
 #ifdef IDF_VER

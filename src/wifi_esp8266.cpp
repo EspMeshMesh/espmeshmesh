@@ -17,13 +17,25 @@ WifiEsp8266::WifiEsp8266(EspMeshMesh *mesh): Wifi(mesh) {
 void WifiEsp8266::setup(std::string hostname, uint8_t channel, uint8_t txPower) {
     Wifi::setup(hostname, channel, txPower);
     LIB_LOGCONFIG(TAG, "Setting up meshmesh wifi...");
+    // Arduino core >= 3.0 puts the modem in forced sleep at boot
+    // (__disableWiFiAtBootTime: opmode NULL + wifi_fpm_open + wifi_fpm_do_sleep(0xFFFFFFF)).
+    // WiFi.mode()/WiFi.begin() undo this, but we drive the SDK directly, so without an
+    // explicit wakeup the RF receiver stays off until the first wifi_send_pkt_freedom()
+    // forces the PHY on. Wake the modem and leave forced-sleep mode before configuring it.
+    if (wifi_fpm_get_sleep_type() != NONE_SLEEP_T) {
+        wifi_fpm_do_wakeup();
+        wifi_fpm_close();
+    }
     wifi_station_set_hostname(hostname.c_str());
-    wifi_set_opmode(STATION_MODE);
+    // Not persisted to flash: the Arduino core forces opmode OFF at boot anyway.
+    wifi_set_opmode_current(STATION_MODE);
     wifiInitMacAddr(STATION_IF);
     wifi_station_set_auto_connect(false);
     wifi_set_phy_mode(PHY_MODE_11B);
     wifi_set_channel(channel);
     system_phy_set_max_tpw(txPower);
+    // Keep the radio always listening: modem sleep is meaningless without an AP (no DTIM).
+    wifi_set_sleep_type(NONE_SLEEP_T);
     LIB_LOGCONFIG(TAG, "Channel cfg:%d txPower:%d", channel, txPower);
     LIB_LOGD(TAG, "Wifi succesful!!!!");    
 }
