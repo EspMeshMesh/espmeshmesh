@@ -320,7 +320,7 @@ int16_t MeshSocket::sendDatagram(const uint8_t *data, uint16_t size, MeshAddress
     }
 
     MeshAddress::DataSrc protocol = target.calcBestProtocol();
-    LIB_LOGD(TAG, "sendDatagram protocol %d", protocol);
+    LIB_LOGV(TAG, "sendDatagram protocol %d", protocol);
     if(protocol == MeshAddress::SRC_BROADCAST) {
         mParent->broadcast2->send(data, size, target.port, SENT_CB(handler));
     } else if(protocol == MeshAddress::SRC_POLITEBRD) {
@@ -437,7 +437,7 @@ void MeshSocket::recvFromProtocol(const uint8_t *data, uint16_t size, const Mesh
         mRecvHandler(data, size);
     } else {
         if(mRecvDatagramsSize + size > mRecvDatagramsMaxSize) {
-            LIB_LOGE(TAG, "recvFromBroadcast buffer overflow %d %d", mRecvDatagramsSize, size);
+            LIB_LOGW(TAG, "recvFromProtocol port %d buffer full (%lu+%d > %lu), datagram from %06lX dropped", from.port, (unsigned long) mRecvDatagramsSize, size, (unsigned long) mRecvDatagramsMaxSize, (unsigned long) from.address);
             return;
         }
         SocketDatagram *datagram = new SocketDatagram(data, size, from, rssi);

@@ -235,6 +235,16 @@ public:
      * @param handler Receive datagram callback
     **/
     void recvDatagramCb(SocketRecvDatagramHandler handler);
+    /**
+     * @brief Set the maximum number of payload bytes queued for recvDatagram (default 2048).
+     * Datagrams that would exceed it are dropped. Use at least N * max datagram size to hold N datagrams.
+     */
+    void setRecvBufferSize(uint32_t bytes) { mRecvDatagramsMaxSize = bytes; }
+    uint32_t recvBufferSize() const { return mRecvDatagramsMaxSize; }
+    /**
+     * @brief Payload bytes currently queued for recvDatagram.
+     */
+    uint32_t recvBufferUsed() const { return mRecvDatagramsSize; }
 private:
     void newConnectionForBacklog(uint32_t from);
 private:
