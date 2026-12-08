@@ -1,5 +1,5 @@
 #include "meshaddress.h"
-#include "packetbuf.h"
+#include "defines.h"  // uint32FromBuffer; host-testable (packetbuf.h pulls ESP8266 SDK headers)
 #include <algorithm>
 namespace espmeshmesh {
 

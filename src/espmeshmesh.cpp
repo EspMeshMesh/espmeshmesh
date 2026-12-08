@@ -26,6 +26,7 @@
 #include "polite.h"
 #endif
 #include "connectedpath.h"
+#include "serialframes.h"
 
 extern "C" uint32_t _FS_start;
 extern "C" uint32_t _SPIFFS_start;
@@ -337,16 +338,13 @@ void EspMeshMesh::handleFrame(const uint8_t *data, uint16_t len, const MeshAddre
       }
       break;                  // Cmd Address  Port Hops Hop1              HopN     Payload
     case CMD_MULTIPATH_SEND:  // 76  AAAAAAAA BBBB CC   DDDDDDDD ........ DDDDDDDD AABBCCDDEE...ZZ
-      if (len > 7) {
-        uint32_t target = uint32FromBuffer(data + 1);
-        uint16_t port = uint16FromBuffer(data + 5);
-        uint8_t pathlen = data[7];
-        uint16_t hdrsize = 8 + pathlen * sizeof(uint32_t);
-        if (len > hdrsize) {
-          uint16_t payloadsize = len - hdrsize;
-          const uint8_t *payload = data + hdrsize;
-          // Send the packet
-          MeshAddress targetAddress(port, target, data + hdrsize, pathlen, false);
+      {
+        MeshAddress targetAddress;
+        const uint8_t *payload = nullptr;
+        uint16_t payloadsize = 0;
+        // Parsed by parseMultipathSend (serialframes.cpp): the path starts at data + 8,
+        // not at data + hdrsize (that pointed into the payload).
+        if (parseMultipathSend(data + 1, len - 1, targetAddress, payload, payloadsize)) {
           multipath->send(payload, payloadsize, targetAddress, nullptr);
           err = 0;
         }
