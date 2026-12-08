@@ -1,1 +1,2 @@
-.vscode/
+.vscode/test/native/serialframes_test
+test/native/recvdups_test

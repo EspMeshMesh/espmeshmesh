@@ -2,7 +2,9 @@
 
 #include "defines.h"
 #include "log.h"
-#include "espmeshmesh.h"
+#ifdef ARDUINO
+#include <Arduino.h>
+#endif
 
 #include <cstring>
 
@@ -13,8 +15,8 @@ static const char *TAG = "espmeshmesh.recvdups";
 static int findOldestIndex(const RecvDupPacket *duplicates, int count, uint32_t now) {
     int oldest = 0;
     for (int i = 1; i < count; i++) {
-        if (EspMeshMesh::elapsedMillis(now, duplicates[i].time) >
-            EspMeshMesh::elapsedMillis(now, duplicates[oldest].time)) {
+        if (elapsedMs(now, duplicates[i].time) >
+            elapsedMs(now, duplicates[oldest].time)) {
             oldest = i;
         }
     }
@@ -29,17 +31,17 @@ RecvDups::RecvDups() {
 void RecvDups::printDuplicateTable(uint32_t now) {
     LIB_LOGD(TAG, "Duplicate table size: %d", mFirstFreeAddressIndex);
     for(int i=0; i<mFirstFreeAddressIndex; i++) {
-        LIB_LOGD(TAG, "Duplicate table[%d]: address: %06lX:%d, seqno: %d, time: %d", i, mDuplicates[i].address, mDuplicates[i].handle, mDuplicates[i].seqno, now-mDuplicates[i].time);
+        LIB_LOGD(TAG, "Duplicate table[%d]: address: %06lX:%d, maxSeqno: %d, bitmap: %08lX, time: %d", i, mDuplicates[i].address, mDuplicates[i].handle, mDuplicates[i].maxSeqno, (unsigned long) mDuplicates[i].seenBitmap, now-mDuplicates[i].time);
     }
 }
 #endif
 
 void RecvDups::loop() {
     uint32_t now=millis();
-    if(EspMeshMesh::elapsedMillis(now, mDuplicateTableTime) > 30000) {
+    if(elapsedMs(now, mDuplicateTableTime) > 30000) {
         mDuplicateTableTime = now;
         for (int i = 0; i < mFirstFreeAddressIndex; ) {
-            if (EspMeshMesh::elapsedMillis(now, mDuplicates[i].time) > 30000) {
+            if (elapsedMs(now, mDuplicates[i].time) > 30000) {
                 deleteDuplicate(i);
             } else {
                 i++;
@@ -47,7 +49,7 @@ void RecvDups::loop() {
         }
     }
 #if LIB_LOG_LEVEL >= LIB_LOG_LEVEL_VERBOSE
-    if(mDebug && EspMeshMesh::elapsedMillis(now, mLastPrintTime) > 30000) {
+    if(mDebug && elapsedMs(now, mLastPrintTime) > 30000) {
         mLastPrintTime = now;
         printDuplicateTable(now);
     }
@@ -84,19 +86,37 @@ bool RecvDups::checkDuplicateTable(uint32_t address, uint16_t handle, uint16_t s
         mDuplicates[foundrow].time = now;
         mDuplicates[foundrow].address = address;
         mDuplicates[foundrow].handle = handle;
-        mDuplicates[foundrow].seqno = seqno;
+        mDuplicates[foundrow].maxSeqno = seqno;
+        mDuplicates[foundrow].seenBitmap = 1;
         return false;
     }
 
-    mDuplicates[foundrow].time = now;
-    uint16_t stored = mDuplicates[foundrow].seqno;
-    if(stored == seqno) {
+    RecvDupPacket &row = mDuplicates[foundrow];
+    row.time = now;
+    int16_t delta = (int16_t)(uint16_t)(seqno - row.maxSeqno);
+
+    if (delta > 0) {
+        // Ahead of the window: slide it and mark the new seqno as seen.
+        row.seenBitmap = delta >= RECVDUPS_WINDOW ? 1 : ((row.seenBitmap << delta) | 1);
+        row.maxSeqno = seqno;
+        return false;
+    }
+
+    uint16_t offset = (uint16_t)(-delta);
+    if (offset >= RECVDUPS_WINDOW) {
+        // Far behind the window: the sender restarted its sequence (reboot, random
+        // initial seqno). Like the 1.7 filter, accept it and restart the window.
+        row.seenBitmap = 1;
+        row.maxSeqno = seqno;
+        return false;
+    }
+
+    // Inside the window: exact duplicate detection, out-of-order packets are accepted once.
+    uint32_t mask = 1UL << offset;
+    if (row.seenBitmap & mask) {
         return true;
     }
-    if ((uint16_t)(stored - seqno) < 5) {
-        return true;
-    }
-    mDuplicates[foundrow].seqno = seqno;
+    row.seenBitmap |= mask;
     return false;
 }
 

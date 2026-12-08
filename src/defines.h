@@ -29,11 +29,23 @@ namespace espmeshmesh {
 #define CMD_FLASH_EBOOT 0x04
 #define CMD_FLASH_PREPARE 0x05
 
-#ifdef IDF_VER
+#if defined(IDF_VER) || !defined(ARDUINO)
+// ESP-IDF build (defines.cpp) or host unit tests (test/native/stubs).
 uint32_t millis();
 #endif
 
 uint32_t random_uint32();
+
+/**
+ * @brief Milliseconds elapsed from since to now, wrap-around safe.
+ */
+inline uint32_t elapsedMs(uint32_t now, uint32_t since) { return now - since; }
+
+/**
+ * @brief Random 16 bit initial sequence number, so that a node that reboots quickly
+ * (e.g. after an OTA) is not dropped as a duplicate by the neighbours' RecvDups tables.
+ */
+inline uint16_t randomSequenceNumber() { return (uint16_t) (random_uint32() & 0xFFFF); }
 
 using namespace std::placeholders;
 

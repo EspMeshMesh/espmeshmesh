@@ -7,9 +7,12 @@ namespace espmeshmesh {
 struct RecvDupPacket {
     uint32_t address;
     uint32_t time;
+    uint32_t seenBitmap;  // bit n set = seqno (maxSeqno - n) already received
     uint16_t handle;
-    uint16_t seqno;
+    uint16_t maxSeqno;    // highest seqno received (modulo 2^16)
 };
+
+#define RECVDUPS_WINDOW 32
 
 #if defined(ESPMESH_RECV_DUP_TABLE_SIZE)
 #define TABLE_TABLE_SIZE ESPMESH_RECV_DUP_TABLE_SIZE
