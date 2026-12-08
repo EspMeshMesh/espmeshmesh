@@ -22,7 +22,7 @@ SocketDatagram::SocketDatagram(const uint8_t *data, uint16_t size, const MeshAdd
 }
 
 SocketDatagram::~SocketDatagram() {
-    delete mData;
+    delete[] mData;
 }
 
 
