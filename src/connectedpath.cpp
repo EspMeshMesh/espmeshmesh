@@ -51,7 +51,7 @@ void ConnectedPathPacket::setTarget(uint32_t target, uint16_t handle) {
 }
 
 ConnectedPath::ConnectedPath(EspMeshMesh *meshmesh, PacketBuf *packetbuf)
-    : PacketBufProtocol(packetbuf, nullptr, MeshAddress::SRC_CONNPATH), mMeshMesh(meshmesh), mRecvDups() {
+    : PacketBufProtocol(packetbuf, nullptr, MeshAddress::SRC_CONNPATH), mMeshMesh(meshmesh), mLastSequenceNum(randomSequenceNumber()), mRecvDups() {
 
   mOutputBuffer = new uint8_t[RADIO_OUTPUT_BUFFER_SIZE];
   mOutputBufferIndex = 0;

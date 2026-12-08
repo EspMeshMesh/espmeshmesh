@@ -118,7 +118,7 @@ private:
 private:
     EspMeshMesh *mMesh{nullptr};
     bool mIsTeardownInProgress{false};
-    uint16_t mLastSequenceNum = 0;
+    uint16_t mLastSequenceNum;  // random start (randomSequenceNumber), see RecvDups
     RecvDups mRecvDups;
     NodeState mNodeState{Free};
     Neighbour_t mCurrentNeighbour;

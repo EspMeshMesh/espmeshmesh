@@ -37,7 +37,7 @@ public:
 
 class Unicast: public PacketBufProtocol {
 public:
-	Unicast(PacketBuf *pbuf, ReceiveHandler rx_fn = nullptr): PacketBufProtocol(pbuf, rx_fn, MeshAddress::SRC_UNICAST), mRecvDups() {}
+	Unicast(PacketBuf *pbuf, ReceiveHandler rx_fn = nullptr): PacketBufProtocol(pbuf, rx_fn, MeshAddress::SRC_UNICAST), mLastSequenceNum(randomSequenceNumber()), mRecvDups() {}
     void loop(void) override;
 public:
     void send(UnicastPacket *pkt, uint32_t target, bool initHeader, SentStatusHandler handler = nullptr);
@@ -45,7 +45,7 @@ public:
     void radioPacketRecv(uint8_t *payload, uint16_t size, uint32_t from, int16_t  rssi) override;
     void radioPacketSent(uint8_t status, RadioPacket *pkt) override;
 private:
-    uint16_t mLastSequenceNum = 0;
+    uint16_t mLastSequenceNum;  // random start (randomSequenceNumber), see RecvDups
     RecvDups mRecvDups;
 };
 

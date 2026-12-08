@@ -164,7 +164,7 @@ class ConnectedPath: public PacketBufProtocol {
 
  private:
  EspMeshMesh *mMeshMesh;
-  uint16_t mLastSequenceNum = 0;
+  uint16_t mLastSequenceNum;  // random start (randomSequenceNumber), see RecvDups
   RecvDups mRecvDups;
   ConnectedPathConnections mConnectsions[CONNPATH_MAX_CONNECTIONS];
   uint8_t mConnectionInoperativeCount = 0;
