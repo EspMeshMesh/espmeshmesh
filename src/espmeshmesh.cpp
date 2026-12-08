@@ -96,6 +96,10 @@ void EspMeshMesh::setup(SetupConfig *config) {
 
   mConnectedPath = new ConnectedPath(this, packetbuf);
 
+  if (isCoordinator() && mUart) {
+    bindSerialForwardPort(MESHMESH_OTA_UDP_PORT);
+  }
+
 #ifdef ESPMESH_STARPATH_ENABLED
   starpath->setup();
 #endif
@@ -242,6 +246,29 @@ void EspMeshMesh::multipathSendData(const uint8_t *buff, uint16_t len, uint32_t 
   multipath->send(pkt, true, nullptr);
 }
 
+bool EspMeshMesh::bindSerialForwardPort(uint8_t port) {
+  if (!multipath || !mUart) {
+    LIB_LOGE(TAG, "bindSerialForwardPort %02X: no multipath or uart", port);
+    return false;
+  }
+  bool res = multipath->bindPort(port, [this](const uint8_t *data, uint16_t size, const MeshAddress &from, int16_t rssi) {
+    uint32_t frameSize = multipathRecvFrameSize(from, size);
+    if (frameSize > MAX_CMD_BUFFER_SIZE) {
+      LIB_LOGE(TAG, "serial forward from %06lX port %d: frame %lu too big", (unsigned long) from.address, from.port, (unsigned long) frameSize);
+      return;
+    }
+    uint8_t *frame = new uint8_t[frameSize];
+    uint16_t n = encodeMultipathRecv(frame, frameSize, from, data, size);
+    if (n > 0) {
+      mUart->sendFramedData(frame, n);
+    }
+    delete[] frame;
+  });
+  if (res) {
+    LIB_LOGCONFIG(TAG, "Multipath port %02X forwarded to serial (CMD_MULTIPATH_RECV)", port);
+  }
+  return res;
+}
 
 void EspMeshMesh::commandReply(const uint8_t *buff, uint16_t len) {
   switch (mFromAddress.sourceProtocol) {

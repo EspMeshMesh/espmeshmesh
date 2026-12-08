@@ -25,6 +25,7 @@ public:
     void sendFramedData(const uint8_t *data, uint16_t length);
 protected:
     void recvByte(uint8_t data);
+    void frameOverflow();
     virtual void sendByte(uint8_t data) = 0;
 private: // Parent
     EspMeshMesh *mMesh{nullptr};

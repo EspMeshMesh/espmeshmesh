@@ -108,6 +108,13 @@ public:
    */
   void unicastSendData(const uint8_t *buff, uint16_t len, uint32_t addr, uint16_t port = 0);
   void multipathSendData(const uint8_t *buff, uint16_t len, uint32_t addr, uint8_t pathlen, uint32_t *path);
+  /**
+   * @brief Forward every multipath packet received on this port to the serial host as CMD_MULTIPATH_RECV (0x77).
+   * Used on the coordinator for the OTA UDP data phase (MESHMESH_OTA_UDP_PORT). Needs an uart.
+   * @param port multipath port (8 bit on the wire)
+   * @return true if the port was bound
+   */
+  bool bindSerialForwardPort(uint8_t port);
  public:
   static unsigned long elapsedMillis(unsigned long t2, unsigned long t1) {
     return t2 >= t1 ? t2 - t1 : (~(t1 - t2)) + 1;

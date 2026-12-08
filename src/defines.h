@@ -20,6 +20,9 @@ namespace espmeshmesh {
 
 #define PROTOCOL_LAST 8
 
+// Mesh port used by the ESPHome OTA UDP data phase (multipath). The coordinator forwards it to serial as 0x77.
+#define MESHMESH_OTA_UDP_PORT 0xA7
+
 #define CMD_FLASH_GETMD5 0x01
 #define CMD_FLASH_ERASE 0x02
 #define CMD_FLASH_WRITE 0x03

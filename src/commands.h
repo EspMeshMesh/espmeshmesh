@@ -31,6 +31,7 @@
 #define CMD_STARPATH_SEND 0x74
 #define CMD_STARPATH_RECV 0x75
 #define CMD_MULTIPATH_SEND 0x76
+// Coordinator -> host: 77 source u32 LE, port u16 LE, pathLen u8, path u32 LE * pathLen (reply order), payload
 #define CMD_MULTIPATH_RECV 0x77
 #define CMD_POLITEBRD_SEND 0x78
 #define CMD_POLITEBRD_RECV 0x79

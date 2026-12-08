@@ -54,6 +54,10 @@ void Uart::recvByte(uint8_t byte) {
             mComputedCrc16 = crc_ibm_byte(mComputedCrc16, byte);
             mRecvState = WAIT_ESCAPE;
         } else {
+            if (mFramedBufferPos >= mFramedBufferLength) {
+                frameOverflow();
+                break;
+            }
             mComputedCrc16 = crc_ibm_byte(mComputedCrc16, byte);
             mFramedBuffer[mFramedBufferPos++] = byte;
         }
@@ -61,6 +65,10 @@ void Uart::recvByte(uint8_t byte) {
         break;
     case WAIT_ESCAPE:
         if (byte == CODE_DATA_ESCAPE || byte == CODE_DATA_END || byte == CODE_DATA_START) {
+        if (mFramedBufferPos >= mFramedBufferLength) {
+            frameOverflow();
+            break;
+        }
         mComputedCrc16 = crc_ibm_byte(mComputedCrc16, byte);
         mFramedBuffer[mFramedBufferPos++] = byte;
         }
@@ -80,6 +88,12 @@ void Uart::recvByte(uint8_t byte) {
         mRecvState = WAIT_START;
         break;
     }
+}
+
+void Uart::frameOverflow() {
+    LIB_LOGE(TAG, "Serial frame longer than %d bytes, dropped", mFramedBufferLength);
+    mRecvState = WAIT_START;
+    mFramedBufferPos = 0;
 }
 
 Uart *uartFactory(EspMeshMesh *mesh) {
